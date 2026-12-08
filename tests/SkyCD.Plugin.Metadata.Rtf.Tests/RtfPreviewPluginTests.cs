@@ -52,6 +52,23 @@ public class RtfPreviewPluginTests
     }
 
     [Fact]
+    public async Task RenderedDocument_CountsExpandedTabsTowardTheCharacterLimit()
+    {
+        var limitedRtf = RtfFixtures.Document(body: @"{\b Bold}\tab trailing text");
+        var expectedRtf = RtfFixtures.Document(body: @"{\b Bold}");
+        var plugin = new RtfPreviewPlugin(new RtfPluginOptions(maxRenderedCharacters: 8));
+
+        var limited = await plugin.GeneratePreviewAsync(
+            new MediaItem(".rtf", "application/rtf", limitedRtf.Length),
+            new ByteArrayMediaSource(limitedRtf), null, CancellationToken.None);
+        var expected = await plugin.GeneratePreviewAsync(
+            new MediaItem(".rtf", "application/rtf", expectedRtf.Length),
+            new ByteArrayMediaSource(expectedRtf), null, CancellationToken.None);
+
+        Assert.Equal(Assert.Single(expected.Artifacts).Data.ToArray(), Assert.Single(limited.Artifacts).Data.ToArray());
+    }
+
+    [Fact]
     public async Task TextlessDocument_ProducesNoArtifact()
     {
         var rtf = RtfFixtures.EmptyBody();
