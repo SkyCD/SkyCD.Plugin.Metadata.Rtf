@@ -1,14 +1,14 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using SkiaSharp;
+using SkyCD.Plugin.Imaging;
+using SkyCD.Plugin.Imaging.Exceptions;
 using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
-using SkyCD.Plugin.Preview.Export;
 
 namespace SkyCD.Plugin.Metadata.Rtf.Export;
 
 /// <summary>
-/// Lays out the parsed document as a page and encodes it to PNG with SkiaSharp.
+/// Lays out the parsed document as a page and encodes it to PNG through the shared imaging library.
 /// </summary>
 /// <remarks>
 /// Every rasterizer failure degrades to "no preview": a missing native library, an unavailable font or a
@@ -34,6 +34,7 @@ public sealed class SkiaRtfThumbnailRenderer : IRtfThumbnailRenderer
             return Task.FromResult(RenderCore(document, maxDimension, maxCharacters, cancellationToken));
         }
         catch (Exception exception) when (exception is DllNotFoundException
+            or ImageRenderingException
             or TypeInitializationException
             or EntryPointNotFoundException
             or InvalidOperationException
@@ -50,90 +51,50 @@ public sealed class SkiaRtfThumbnailRenderer : IRtfThumbnailRenderer
         int maxCharacters,
         CancellationToken cancellationToken)
     {
-        using var page = SkiaPageRenderer.TryCreate(maxDimension);
+        using var page = DocumentThumbnailRenderer.TryCreate(maxDimension);
         if (page is null)
         {
             return null;
         }
 
-        var regularFont = page.GetFont(SKFontStyle.Normal);
-        var boldFont = page.GetFont(SKFontStyle.Bold);
-        var italicFont = page.GetFont(SKFontStyle.Italic);
-        var boldItalicFont = page.GetFont(SKFontStyle.BoldItalic);
-
-        var finished = false;
-
-        SKFont SelectFont(RichTextSpan span) => span switch
-        {
-            { Bold: true, Italic: true } => boldItalicFont,
-            { Bold: true } => boldFont,
-            { Italic: true } => italicFont,
-            _ => regularFont
-        };
-
-        bool DrawToken(string token, SKFont font, RichTextSpan? style)
-        {
-            var drawn = page.TryDrawToken(
-                font,
-                token,
-                maxCharacters: maxCharacters,
-                underline: style?.Underline == true,
-                strikeout: style?.Strikeout == true,
-                countWhitespace: true);
-            finished = !drawn;
-            return drawn;
-        }
         foreach (var paragraph in document.Paragraphs)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (finished)
+            if (page.IsFinished)
             {
                 break;
             }
 
-            if (paragraph.IsBullet && !DrawToken("• ", regularFont, null))
+            if (paragraph.IsBullet && !page.TryDrawToken("• ", maxCharacters: maxCharacters, countWhitespace: true))
             {
                 break;
             }
 
             foreach (var span in paragraph.Spans)
             {
-                var font = SelectFont(span);
+                var style = span switch
+                {
+                    { Bold: true, Italic: true } => DocumentTextStyle.BoldItalic,
+                    { Bold: true } => DocumentTextStyle.Bold,
+                    { Italic: true } => DocumentTextStyle.Italic,
+                    _ => DocumentTextStyle.Regular
+                };
                 var spanText = span.Text.Replace("\t", "    ", StringComparison.Ordinal);
 
-                foreach (var token in SkiaPageText.TokenizePreservingNewlines(spanText))
+                if (!page.TryDrawText(
+                        spanText,
+                        style,
+                        maxCharacters: maxCharacters,
+                        underline: span.Underline,
+                        strikeout: span.Strikeout,
+                        countWhitespace: true,
+                        cancellationToken: cancellationToken))
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    if (token == "\n")
-                    {
-                        page.AdvanceLine();
-                        finished = page.IsFinished;
-                        if (finished)
-                        {
-                            break;
-                        }
-
-                        continue;
-                    }
-
-                    if (!DrawToken(token, font, span))
-                    {
-                        break;
-                    }
-                }
-
-                if (finished)
-                {
-                    break;
+                    return page.EncodePng();
                 }
             }
 
-            if (!finished)
-            {
-                page.AdvanceLine();
-                finished = page.IsFinished;
-            }
+            page.AdvanceLine();
         }
 
         return page.EncodePng();
