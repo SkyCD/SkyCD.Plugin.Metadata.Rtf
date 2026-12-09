@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,7 +24,7 @@ public class RtfPreviewPluginTests
         Assert.Equal(["application/rtf", "text/rtf"], descriptor.ContentTypes);
         Assert.Equal("skycd.rtf.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -32,13 +33,9 @@ public class RtfPreviewPluginTests
         var rtf = RtfFixtures.Document(body: @"{\b Bold} plain text\par Second line");
         var plugin = new RtfPreviewPlugin(new RtfPluginOptions(maxThumbnailDimension: 320));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length),
-            new ByteArrayMediaSource(rtf),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
 
         var bytes = artifact.Data.ToArray();
@@ -58,14 +55,10 @@ public class RtfPreviewPluginTests
         var expectedRtf = RtfFixtures.Document(body: @"{\b Bold}");
         var plugin = new RtfPreviewPlugin(new RtfPluginOptions(maxRenderedCharacters: 8));
 
-        var limited = await plugin.GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", limitedRtf.Length),
-            new ByteArrayMediaSource(limitedRtf), null, CancellationToken.None);
-        var expected = await plugin.GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", expectedRtf.Length),
-            new ByteArrayMediaSource(expectedRtf), null, CancellationToken.None);
+        var limited = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(limitedRtf), CancellationToken.None);
+        var expected = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(expectedRtf), CancellationToken.None);
 
-        Assert.Equal(Assert.Single(expected.Artifacts).Data.ToArray(), Assert.Single(limited.Artifacts).Data.ToArray());
+        Assert.Equal(Assert.IsType<MediaPreviewArtifact>(expected).Data.ToArray(), Assert.IsType<MediaPreviewArtifact>(limited).Data.ToArray());
     }
 
     [Fact]
@@ -73,26 +66,21 @@ public class RtfPreviewPluginTests
     {
         var rtf = RtfFixtures.EmptyBody();
 
-        var result = await new RtfPreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length),
-            new ByteArrayMediaSource(rtf),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(new RtfPreviewPlugin(), new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
     public async Task MissingRenderer_LeavesTheSourceUnread()
     {
         var rtf = RtfFixtures.Document();
-        var source = new ByteArrayMediaSource(rtf);
+        var source = new ByteArrayMetadataStream(rtf);
         var plugin = new RtfPreviewPlugin(RtfPluginOptions.Default, new StubRenderer(available: false, image: null));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length), source, null, CancellationToken.None);
+        var result = await GatherPreviewAsync(plugin, source, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
     }
 
@@ -102,13 +90,9 @@ public class RtfPreviewPluginTests
         var rtf = RtfFixtures.Document();
         var plugin = new RtfPreviewPlugin(RtfPluginOptions.Default, new StubRenderer(available: true, image: null));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length),
-            new ByteArrayMediaSource(rtf),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -118,13 +102,9 @@ public class RtfPreviewPluginTests
         var image = new byte[] { 0x89, 0x50, 0x4E, 0x47 };
         var plugin = new RtfPreviewPlugin(RtfPluginOptions.Default, new StubRenderer(available: true, image: image));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length),
-            new ByteArrayMediaSource(rtf),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/png", artifact.ContentType);
         Assert.Equal(image, artifact.Data.ToArray());
     }
@@ -132,25 +112,27 @@ public class RtfPreviewPluginTests
     [Fact]
     public async Task NonRtfSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<RtfDecodeException>(() => new RtfPreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", 4),
-            new ByteArrayMediaSource("nope"u8.ToArray()),
-            progress: null,
-            CancellationToken.None));
+        await Assert.ThrowsAsync<RtfDecodeException>(() => GatherPreviewAsync(new RtfPreviewPlugin(), new ByteArrayMetadataStream("nope"u8.ToArray()), CancellationToken.None));
     }
 
     [Fact]
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var rtf = RtfFixtures.Document();
-        var source = new ByteArrayMediaSource(rtf);
+        var source = new ByteArrayMetadataStream(rtf);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new RtfPreviewPlugin().GeneratePreviewAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherPreviewAsync(new RtfPreviewPlugin(), source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
+    }
+
+    private static async Task<MediaPreviewArtifact?> GatherPreviewAsync(RtfPreviewPlugin plugin,
+        ByteArrayMetadataStream source, CancellationToken token)
+    {
+        var properties = await RtfMetadataPluginTests.GatherAsync(plugin, source, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
     }
 
     private sealed class StubRenderer(bool available, byte[]? image) : IRtfThumbnailRenderer

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -87,8 +88,8 @@ public class RtfMetadataPluginTests
         Assert.Equal("rtf", Text(result, RtfSchema.Container));
         Assert.Null(Text(result, RtfSchema.Title));
         Assert.Null(Text(result, RtfSchema.Author));
-        Assert.DoesNotContain(result.Values, value => value.Key == RtfSchema.CreatedAt);
-        Assert.DoesNotContain(result.Values, value => value.Key == RtfSchema.PageCount);
+        Assert.DoesNotContain(RtfSchema.CreatedAt, result.Keys);
+        Assert.DoesNotContain(RtfSchema.PageCount, result.Keys);
         Assert.Equal(1L, Integer(result, RtfSchema.ParagraphCount));
     }
 
@@ -153,11 +154,7 @@ public class RtfMetadataPluginTests
         var rtf = RtfFixtures.LongText(500);
         var plugin = new RtfMetadataPlugin(new RtfPluginOptions(maxTextExcerptCharacters: 100));
 
-        var result = await plugin.ExtractAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length),
-            new ByteArrayMediaSource(rtf),
-            progress: null,
-            CancellationToken.None);
+        var result = await GatherAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
         Assert.Equal(100, Text(result, RtfSchema.TextExcerpt)!.Length);
         Assert.True(Boolean(result, RtfSchema.TextExcerptTruncated));
@@ -169,8 +166,8 @@ public class RtfMetadataPluginTests
         var result = await ExtractAsync(RtfFixtures.EmptyBody());
 
         Assert.Equal(0L, Integer(result, RtfSchema.ParagraphCount));
-        Assert.DoesNotContain(result.Values, value => value.Key == RtfSchema.TextExcerpt);
-        Assert.DoesNotContain(result.Values, value => value.Key == RtfSchema.TextExcerptTruncated);
+        Assert.DoesNotContain(RtfSchema.TextExcerpt, result.Keys);
+        Assert.DoesNotContain(RtfSchema.TextExcerptTruncated, result.Keys);
     }
 
     [Fact]
@@ -189,11 +186,10 @@ public class RtfMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var rtf = RtfFixtures.Document();
-        var source = new ByteArrayMediaSource(rtf);
+        var source = new ByteArrayMetadataStream(rtf);
         var plugin = new RtfMetadataPlugin(new RtfPluginOptions(maxSourceBytes: rtf.Length - 1));
 
-        await Assert.ThrowsAsync<RtfSourceTooLargeException>(() => plugin.ExtractAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<RtfSourceTooLargeException>(() => GatherAsync(plugin, source, CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -202,12 +198,11 @@ public class RtfMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var rtf = RtfFixtures.Document();
-        var source = new ByteArrayMediaSource(rtf);
+        var source = new ByteArrayMetadataStream(rtf);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new RtfMetadataPlugin().ExtractAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new RtfMetadataPlugin(), source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -221,16 +216,8 @@ public class RtfMetadataPluginTests
             author: "Author",
             createdAt: new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.Zero)));
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
     }
 
     [Fact]
@@ -248,31 +235,38 @@ public class RtfMetadataPluginTests
     public async Task ReadingChargesTheSourceExactlyOnce()
     {
         var rtf = RtfFixtures.Document(title: "Bounded");
-        var source = new ByteArrayMediaSource(rtf);
+        var source = new ByteArrayMetadataStream(rtf);
 
-        await new RtfMetadataPlugin().ExtractAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length), source, null, CancellationToken.None);
+        await GatherAsync(new RtfMetadataPlugin(), source, CancellationToken.None);
 
         Assert.Equal(rtf.Length, source.ChargedBytes);
         Assert.True(source.ReadCount < 16, $"A {rtf.Length} byte document took {source.ReadCount} host reads.");
     }
 
-    internal static Task<MediaExtractionResult> ExtractAsync(byte[] rtf) =>
-        new RtfMetadataPlugin().ExtractAsync(
-            new MediaItem(".rtf", "application/rtf", rtf.Length),
-            new ByteArrayMediaSource(rtf),
-            progress: null,
-            CancellationToken.None);
+    internal static Task<Dictionary<string, object>> ExtractAsync(byte[] source) =>
+        GatherAsync(new RtfMetadataPlugin(), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-    internal static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+        ByteArrayMetadataStream source, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture.rtf", source))
+        {
+            var properties = new Dictionary<string, object>();
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.rtf"), properties, input, token);
+            return properties;
+        }
+    }
 
-    internal static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    internal static string? Text(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as string;
 
-    internal static bool? Boolean(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Boolean;
+    internal static long? Integer(Dictionary<string, object> properties, string key) =>
+        properties.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    internal static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Timestamp;
+    internal static bool? Boolean(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as bool?;
+
+    internal static DateTimeOffset? Timestamp(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as DateTimeOffset?;
 }
