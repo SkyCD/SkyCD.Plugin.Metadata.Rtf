@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,8 +17,20 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// Rendering is delegated to <see cref="IRtfThumbnailRenderer"/> so that a missing rasterizer or an
 /// undrawable document degrades to a metadata-only result instead of failing the extraction.
 /// </remarks>
-public sealed class RtfPreviewPlugin : IMediaPreviewCapability
+public sealed class RtfPreviewPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "RTF Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private readonly RtfPluginOptions options;
     private readonly IRtfThumbnailRenderer renderer;
 
@@ -41,42 +54,43 @@ public sealed class RtfPreviewPlugin : IMediaPreviewCapability
     public MediaDescriptor Descriptor =>
         new(RtfSchema.Extensions, RtfSchema.ContentTypes, RtfSchema.Preview);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         if (!renderer.IsAvailable)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        var rtf = await RtfSourceReader.ReadTextAsync(item, source, options.MaxSourceBytes, cancellationToken)
+        var rtf = await RtfSourceReader.ReadTextAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
-        progress?.Report(new MediaProgress(0.4));
+        input.Progress?.Report(new MediaProgress(0.4));
 
         var document = RtfMetadataPlugin.ReadDocument(rtf);
         if (!document.Paragraphs.Any(paragraph => paragraph.Spans.Count > 0 || paragraph.IsBullet))
         {
             // An empty document has no content to draw; absence is the honest empty state.
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         var png = await renderer
             .RenderAsync(document, options.MaxThumbnailDimension, options.MaxRenderedCharacters, cancellationToken)
             .ConfigureAwait(false);
 
-        progress?.Report(new MediaProgress(1));
+        input.Progress?.Report(new MediaProgress(1));
 
         if (png is null || png.Length == 0)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        return new MediaPreviewResult([new MediaPreviewArtifact("image/png", png)]);
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/png", png);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

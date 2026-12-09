@@ -27,21 +27,12 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private readonly RtfPluginOptions options;
 
@@ -58,57 +49,53 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(RtfSchema.Extensions, RtfSchema.ContentTypes, RtfSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        var bytes = await RtfSourceReader.ReadBytesAsync(item, source, options.MaxSourceBytes, cancellationToken)
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
+        var bytes = await RtfSourceReader.ReadBytesAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
 
-        progress?.Report(new MediaProgress(0.4));
+        input.Progress?.Report(new MediaProgress(0.4));
 
         var info = RtfInfoExtractor.Read(bytes, options, cancellationToken);
         var document = ReadDocument(Encoding.Latin1.GetString(bytes));
 
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.7));
+        input.Progress?.Report(new MediaProgress(0.7));
 
-        var values = new List<MediaMetadataValue>
-        {
-            new(RtfSchema.Container, MediaMetadataType.Text, Text: "rtf"),
-            new(RtfSchema.IsProtected, MediaMetadataType.Boolean, Boolean: info.IsProtected)
-        };
+        properties[RtfSchema.Container] = "rtf";
+        properties[RtfSchema.IsProtected] = info.IsProtected;
 
-        AddInteger(values, RtfSchema.RtfVersion, info.RtfVersion);
-        AddInteger(values, RtfSchema.AnsiCodePage, info.AnsiCodePage);
-        AddText(values, RtfSchema.Title, info.Title);
-        AddText(values, RtfSchema.Subject, info.Subject);
-        AddText(values, RtfSchema.Author, info.Author);
-        AddText(values, RtfSchema.Manager, info.Manager);
-        AddText(values, RtfSchema.Company, info.Company);
-        AddText(values, RtfSchema.Operator, info.Operator);
-        AddText(values, RtfSchema.Category, info.Category);
-        AddText(values, RtfSchema.Keywords, info.Keywords);
-        AddText(values, RtfSchema.Comment, info.Comment);
-        AddInteger(values, RtfSchema.RevisionNumber, info.RevisionNumber);
-        AddInteger(values, RtfSchema.EditingTimeMinutes, info.EditingTimeMinutes);
-        AddInteger(values, RtfSchema.PageCount, info.PageCount);
-        AddInteger(values, RtfSchema.WordCount, info.WordCount);
-        AddInteger(values, RtfSchema.CharacterCount, info.CharacterCount);
-        AddInteger(values, RtfSchema.CharacterCountWithSpaces, info.CharacterCountWithSpaces);
-        AddTimestamp(values, RtfSchema.CreatedAt, info.CreatedAt);
-        AddTimestamp(values, RtfSchema.ModifiedAt, info.ModifiedAt);
-        AddTimestamp(values, RtfSchema.LastPrintedAt, info.LastPrintedAt);
+        AddInteger(properties, RtfSchema.RtfVersion, info.RtfVersion);
+        AddInteger(properties, RtfSchema.AnsiCodePage, info.AnsiCodePage);
+        AddText(properties, RtfSchema.Title, info.Title);
+        AddText(properties, RtfSchema.Subject, info.Subject);
+        AddText(properties, RtfSchema.Author, info.Author);
+        AddText(properties, RtfSchema.Manager, info.Manager);
+        AddText(properties, RtfSchema.Company, info.Company);
+        AddText(properties, RtfSchema.Operator, info.Operator);
+        AddText(properties, RtfSchema.Category, info.Category);
+        AddText(properties, RtfSchema.Keywords, info.Keywords);
+        AddText(properties, RtfSchema.Comment, info.Comment);
+        AddInteger(properties, RtfSchema.RevisionNumber, info.RevisionNumber);
+        AddInteger(properties, RtfSchema.EditingTimeMinutes, info.EditingTimeMinutes);
+        AddInteger(properties, RtfSchema.PageCount, info.PageCount);
+        AddInteger(properties, RtfSchema.WordCount, info.WordCount);
+        AddInteger(properties, RtfSchema.CharacterCount, info.CharacterCount);
+        AddInteger(properties, RtfSchema.CharacterCountWithSpaces, info.CharacterCountWithSpaces);
+        AddTimestamp(properties, RtfSchema.CreatedAt, info.CreatedAt);
+        AddTimestamp(properties, RtfSchema.ModifiedAt, info.ModifiedAt);
+        AddTimestamp(properties, RtfSchema.LastPrintedAt, info.LastPrintedAt);
 
-        values.Add(new MediaMetadataValue(RtfSchema.ParagraphCount, MediaMetadataType.Integer,
-            Integer: document.Paragraphs.Count(paragraph => paragraph.Spans.Count > 0 || paragraph.IsBullet)));
+        properties[RtfSchema.ParagraphCount] = document.Paragraphs.Count(paragraph => paragraph.Spans.Count > 0 || paragraph.IsBullet);
 
-        AddTextExcerpt(values, document, cancellationToken);
+        AddTextExcerpt(properties, document, cancellationToken);
 
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values);
+        input.Progress?.Report(new MediaProgress(1));
+        return MetadataGatheringResult.Success(SourceId);
     }
 
     internal static RichTextDocument ReadDocument(string rtf)
@@ -123,7 +110,7 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
         }
     }
 
-    private void AddTextExcerpt(List<MediaMetadataValue> values, RichTextDocument document,
+    private void AddTextExcerpt(IDictionary<string, object> properties, RichTextDocument document,
         CancellationToken cancellationToken)
     {
         var builder = new StringBuilder();
@@ -167,32 +154,31 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
             return;
         }
 
-        values.Add(new MediaMetadataValue(RtfSchema.TextExcerpt, MediaMetadataType.Text, Text: builder.ToString()));
-        values.Add(new MediaMetadataValue(RtfSchema.TextExcerptTruncated, MediaMetadataType.Boolean,
-            Boolean: truncated));
+        properties[RtfSchema.TextExcerpt] = builder.ToString();
+        properties[RtfSchema.TextExcerptTruncated] = truncated;
     }
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text.Trim()));
+            properties[key] = text.Trim();
         }
     }
 
-    private static void AddInteger(List<MediaMetadataValue> values, string key, int? value)
+    private static void AddInteger(IDictionary<string, object> properties, string key, int? value)
     {
         if (value.HasValue)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Integer, Integer: value.Value));
+            properties[key] = value.Value;
         }
     }
 
-    private static void AddTimestamp(List<MediaMetadataValue> values, string key, DateTimeOffset? timestamp)
+    private static void AddTimestamp(IDictionary<string, object> properties, string key, DateTimeOffset? timestamp)
     {
         if (timestamp is { } value)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Timestamp, Timestamp: value));
+            properties[key] = value;
         }
     }
 }
