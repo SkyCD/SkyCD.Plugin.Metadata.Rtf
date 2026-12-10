@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -90,7 +91,7 @@ public sealed class RtfPreviewPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/png", png);
+        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
         return MetadataGatheringResult.Success(SourceId);
     }
 }
