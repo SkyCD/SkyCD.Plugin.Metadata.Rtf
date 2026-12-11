@@ -1,3 +1,4 @@
+using System;
 using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
@@ -56,32 +57,35 @@ public static class RtfSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(RtfVersion),
-        new MediaMetadataField(AnsiCodePage),
-        new MediaMetadataField(IsProtected),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Author),
-        new MediaMetadataField(Manager),
-        new MediaMetadataField(Company),
-        new MediaMetadataField(Operator),
-        new MediaMetadataField(Category),
-        new MediaMetadataField(Keywords),
-        new MediaMetadataField(Comment),
-        new MediaMetadataField(RevisionNumber),
-        new MediaMetadataField(EditingTimeMinutes, "min"),
-        new MediaMetadataField(PageCount),
-        new MediaMetadataField(WordCount),
-        new MediaMetadataField(CharacterCount),
-        new MediaMetadataField(CharacterCountWithSpaces),
-        new MediaMetadataField(ParagraphCount),
-        new MediaMetadataField(CreatedAt),
-        new MediaMetadataField(ModifiedAt),
-        new MediaMetadataField(LastPrintedAt),
-        new MediaMetadataField(TextExcerpt),
-        new MediaMetadataField(TextExcerptTruncated)
-    ]);
+        Container,
+        RtfVersion,
+        AnsiCodePage,
+        IsProtected,
+        Title,
+        Subject,
+        Author,
+        Manager,
+        Company,
+        Operator,
+        Category,
+        Keywords,
+        Comment,
+        RevisionNumber,
+        EditingTimeMinutes,
+        PageCount,
+        WordCount,
+        CharacterCount,
+        CharacterCountWithSpaces,
+        ParagraphCount,
+        CreatedAt,
+        ModifiedAt,
+        LastPrintedAt,
+        TextExcerpt,
+        TextExcerptTruncated
+    ], new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [EditingTimeMinutes] = "min"
+    });
 
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }
