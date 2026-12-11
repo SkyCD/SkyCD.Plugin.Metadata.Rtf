@@ -106,7 +106,7 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
         }
         catch (InvalidRtfFormatException exception)
         {
-            throw new RtfDecodeException("the document body could not be parsed", exception);
+            throw new RtfBodyParseException(exception);
         }
     }
 

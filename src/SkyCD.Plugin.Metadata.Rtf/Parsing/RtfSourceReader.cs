@@ -59,7 +59,7 @@ internal static class RtfSourceReader
             }
             catch (EndOfStreamException exception)
             {
-                throw new RtfDecodeException("the source ended before its reported length", exception);
+                throw new RtfTruncatedSourceException(exception);
             }
         }
         else
@@ -82,11 +82,11 @@ internal static class RtfSourceReader
         }
 
         if (bytes.Length == 0)
-            throw new RtfDecodeException("the source is empty");
+            throw new RtfEmptySourceException();
 
         if (!HasRtfSignature(Encoding.Latin1.GetString(bytes)))
         {
-            throw new RtfDecodeException("the source does not start with an RTF header");
+            throw new RtfInvalidHeaderException();
         }
 
         return bytes;

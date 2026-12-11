@@ -173,13 +173,13 @@ public class RtfMetadataPluginTests
     [Fact]
     public async Task NonRtfSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<RtfDecodeException>(() => ExtractAsync(RtfFixtures.NotRtf()));
+        await Assert.ThrowsAnyAsync<RtfDecodeException>(() => ExtractAsync(RtfFixtures.NotRtf()));
     }
 
     [Fact]
     public async Task EmptySource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<RtfDecodeException>(() => ExtractAsync([]));
+        await Assert.ThrowsAnyAsync<RtfDecodeException>(() => ExtractAsync([]));
     }
 
     [Fact]
