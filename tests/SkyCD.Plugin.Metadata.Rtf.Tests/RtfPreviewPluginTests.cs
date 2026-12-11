@@ -21,8 +21,8 @@ public class RtfPreviewPluginTests
     {
         var descriptor = new RtfPreviewPlugin();
 
-        Assert.Equal([".rtf"], descriptor.FileExtensions);
-        Assert.Equal(["application/rtf", "text/rtf"], descriptor.FileContentTypes);
+        Assert.Equal([".rtf"], descriptor.SupportedExtensions);
+        Assert.Equal(["application/rtf", "text/rtf"], descriptor.SupportedContentTypes);
         Assert.Equal("skycd.rtf.preview", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
         Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));

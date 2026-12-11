@@ -48,10 +48,10 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => RtfSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => RtfSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => RtfSchema.MetadataUnits;
-    public IReadOnlyList<string> FileExtensions => RtfSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => RtfSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => RtfSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => RtfSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
