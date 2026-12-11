@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,13 +20,10 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// </remarks>
 public sealed class RtfPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => RtfSchema.PreviewSchemaId;
     public string DisplayName => "RTF Preview";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -52,13 +49,15 @@ public sealed class RtfPreviewPlugin : IMetadataGatherer
         this.renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(RtfSchema.Extensions, RtfSchema.ContentTypes, RtfSchema.Preview);
+    public IReadOnlyList<string> SupportedExtensions => RtfSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => RtfSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         if (!renderer.IsAvailable)
@@ -91,7 +90,7 @@ public sealed class RtfPreviewPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/png", png);
+        properties[KnownPropertyKeys.Thumbnail] = png;
         return MetadataGatheringResult.Success(SourceId);
     }
 }
