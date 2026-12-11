@@ -20,7 +20,7 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// </remarks>
 public sealed class RtfPreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "RTF Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -53,7 +53,7 @@ public sealed class RtfPreviewPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(RtfSchema.Extensions, RtfSchema.ContentTypes, RtfSchema.Preview);
+        RtfSchema.Preview with { Extensions = RtfSchema.Extensions, ContentTypes = RtfSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

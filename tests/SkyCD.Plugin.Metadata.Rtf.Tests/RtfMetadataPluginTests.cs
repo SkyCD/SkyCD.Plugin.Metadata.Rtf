@@ -20,8 +20,8 @@ public class RtfMetadataPluginTests
 
         Assert.Equal([".rtf"], descriptor.Extensions);
         Assert.Equal(["application/rtf", "text/rtf"], descriptor.ContentTypes);
-        Assert.Equal("skycd.rtf.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal("skycd.rtf.metadata", descriptor.SchemaId);
+        Assert.Equal(1, descriptor.SchemaVersion);
     }
 
     [Fact]

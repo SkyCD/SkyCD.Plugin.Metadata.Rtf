@@ -55,7 +55,7 @@ public static class RtfSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/rtf", "text/rtf"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
+    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
         Container,
         RtfVersion,
@@ -87,5 +87,5 @@ public static class RtfSchema
         [EditingTimeMinutes] = "min"
     });
 
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }

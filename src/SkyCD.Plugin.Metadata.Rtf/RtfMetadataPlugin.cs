@@ -22,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// </remarks>
 public sealed class RtfMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Rtf Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -47,7 +47,7 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(RtfSchema.Extensions, RtfSchema.ContentTypes, RtfSchema.Metadata);
+        RtfSchema.Metadata with { Extensions = RtfSchema.Extensions, ContentTypes = RtfSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
