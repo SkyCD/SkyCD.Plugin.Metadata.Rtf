@@ -1,0 +1,11 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        rtf:
+          exceptions:
+            rtf_body_parse_exception: "Nepavyko nuskaityti RTF dokumento turinio."
+            rtf_empty_source_exception: "RTF šaltinis tuščias."
+            rtf_invalid_header_exception: "RTF antraštė netinkama."
+            rtf_source_too_large_exception: "RTF šaltinis viršija palaikomą dydžio ribą."
+            rtf_truncated_source_exception: "RTF dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
