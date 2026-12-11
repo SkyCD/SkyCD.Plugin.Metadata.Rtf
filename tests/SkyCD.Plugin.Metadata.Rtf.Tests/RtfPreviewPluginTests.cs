@@ -34,10 +34,10 @@ public class RtfPreviewPluginTests
 
         var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/png", artifact.ContentType);
+        var artifact = Assert.IsType<byte[]>(result);
 
-        var bytes = artifact.Data.ToArray();
+
+        var bytes = artifact;
         Assert.True(bytes.Length > 8);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, bytes[..8]);
 
@@ -57,7 +57,7 @@ public class RtfPreviewPluginTests
         var limited = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(limitedRtf), CancellationToken.None);
         var expected = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(expectedRtf), CancellationToken.None);
 
-        Assert.Equal(Assert.IsType<MediaPreviewArtifact>(expected).Data.ToArray(), Assert.IsType<MediaPreviewArtifact>(limited).Data.ToArray());
+        Assert.Equal(Assert.IsType<byte[]>(expected), Assert.IsType<byte[]>(limited));
     }
 
     [Fact]
@@ -103,9 +103,9 @@ public class RtfPreviewPluginTests
 
         var result = await GatherPreviewAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/png", artifact.ContentType);
-        Assert.Equal(image, artifact.Data.ToArray());
+        var artifact = Assert.IsType<byte[]>(result);
+
+        Assert.Equal(image, artifact);
     }
 
     [Fact]
@@ -127,11 +127,11 @@ public class RtfPreviewPluginTests
         Assert.Equal(0, source.ChargedBytes);
     }
 
-    private static async Task<MediaPreviewArtifact?> GatherPreviewAsync(RtfPreviewPlugin plugin,
+    private static async Task<byte[]?> GatherPreviewAsync(RtfPreviewPlugin plugin,
         ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await RtfMetadataPluginTests.GatherAsync(plugin, source, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
     private sealed class StubRenderer(bool available, byte[]? image) : IRtfThumbnailRenderer
