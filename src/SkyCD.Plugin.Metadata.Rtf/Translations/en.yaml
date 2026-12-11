@@ -1,0 +1,11 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        rtf:
+          exceptions:
+            rtf_body_parse_exception: "The RTF document body could not be read."
+            rtf_empty_source_exception: "The RTF source is empty."
+            rtf_invalid_header_exception: "The RTF header is invalid."
+            rtf_source_too_large_exception: "The RTF source exceeds the supported size limit."
+            rtf_truncated_source_exception: "The RTF document ended before all expected data could be read."

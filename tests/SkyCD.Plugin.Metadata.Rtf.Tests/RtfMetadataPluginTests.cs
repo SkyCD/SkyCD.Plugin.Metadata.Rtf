@@ -16,7 +16,7 @@ public class RtfMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyRtf()
     {
-        var descriptor = new RtfMetadataPlugin();
+        var descriptor = new RtfMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal([".rtf"], descriptor.SupportedExtensions);
         Assert.Equal(["application/rtf", "text/rtf"], descriptor.SupportedContentTypes);
@@ -151,7 +151,7 @@ public class RtfMetadataPluginTests
     public async Task TextExcerpt_IsCutAtTheBoundAndTruncationIsReported()
     {
         var rtf = RtfFixtures.LongText(500);
-        var plugin = new RtfMetadataPlugin(new RtfPluginOptions(maxTextExcerptCharacters: 100));
+        var plugin = new RtfMetadataPlugin(new RecordingTranslationRegistry(), new RtfPluginOptions(maxTextExcerptCharacters: 100));
 
         var result = await GatherAsync(plugin, new ByteArrayMetadataStream(rtf), CancellationToken.None);
 
@@ -186,7 +186,7 @@ public class RtfMetadataPluginTests
     {
         var rtf = RtfFixtures.Document();
         var source = new ByteArrayMetadataStream(rtf);
-        var plugin = new RtfMetadataPlugin(new RtfPluginOptions(maxSourceBytes: rtf.Length - 1));
+        var plugin = new RtfMetadataPlugin(new RecordingTranslationRegistry(), new RtfPluginOptions(maxSourceBytes: rtf.Length - 1));
 
         await Assert.ThrowsAsync<RtfSourceTooLargeException>(() => GatherAsync(plugin, source, CancellationToken.None));
 
@@ -201,7 +201,7 @@ public class RtfMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new RtfMetadataPlugin(), source, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new RtfMetadataPlugin(new RecordingTranslationRegistry()), source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -223,14 +223,14 @@ public class RtfMetadataPluginTests
         var rtf = RtfFixtures.Document(title: "Bounded");
         var source = new ByteArrayMetadataStream(rtf);
 
-        await GatherAsync(new RtfMetadataPlugin(), source, CancellationToken.None);
+        await GatherAsync(new RtfMetadataPlugin(new RecordingTranslationRegistry()), source, CancellationToken.None);
 
         Assert.Equal(rtf.Length, source.ChargedBytes);
         Assert.True(source.ReadCount < 16, $"A {rtf.Length} byte document took {source.ReadCount} host reads.");
     }
 
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] source) =>
-        GatherAsync(new RtfMetadataPlugin(), new ByteArrayMetadataStream(source), CancellationToken.None);
+        GatherAsync(new RtfMetadataPlugin(new RecordingTranslationRegistry()), new ByteArrayMetadataStream(source), CancellationToken.None);
 
     internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
         ByteArrayMetadataStream source, CancellationToken token)
