@@ -42,7 +42,7 @@ public static class RtfReader
         var trimmed = rtf.TrimStart();
         if (!trimmed.StartsWith("{\\rtf", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidRtfFormatException("Content does not begin with RTF signature '{\\rtf'.");
+            throw new RtfSignatureMismatchException();
         }
 
         try
@@ -55,7 +55,7 @@ public static class RtfReader
         }
         catch (Exception ex)
         {
-            throw new InvalidRtfFormatException("Failed to parse RTF content.", ex);
+            throw new RtfContentParseException(ex);
         }
     }
 

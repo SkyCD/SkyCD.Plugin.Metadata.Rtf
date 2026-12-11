@@ -113,7 +113,7 @@ public class RtfPreviewPluginTests
     [Fact]
     public async Task NonRtfSource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<RtfDecodeException>(() => GatherPreviewAsync(new RtfPreviewPlugin(), new ByteArrayMetadataStream("nope"u8.ToArray()), CancellationToken.None));
+        await Assert.ThrowsAnyAsync<RtfDecodeException>(() => GatherPreviewAsync(new RtfPreviewPlugin(), new ByteArrayMetadataStream("nope"u8.ToArray()), CancellationToken.None));
     }
 
     [Fact]

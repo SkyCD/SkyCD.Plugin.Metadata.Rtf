@@ -41,11 +41,11 @@ internal static class RtfInfoExtractor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            throw new RtfDecodeException("the document body could not be parsed", exception);
+            throw new RtfBodyParseException(exception);
         }
 
         var document = result.Value
-            ?? throw new RtfDecodeException("the document body could not be parsed");
+            ?? throw new RtfBodyParseException();
 
         var properties = document.Properties;
         var settings = document.Settings;
