@@ -17,15 +17,13 @@ namespace SkyCD.Plugin.Metadata.Rtf.Tests;
 public class RtfPreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsOnlyRtfAndAVersionedPreviewSchema()
+    public void Descriptor_ClaimsOnlyRtf()
     {
         var descriptor = new RtfPreviewPlugin();
 
         Assert.Equal([".rtf"], descriptor.SupportedExtensions);
         Assert.Equal(["application/rtf", "text/rtf"], descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.rtf.preview", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
+
     }
 
     [Fact]

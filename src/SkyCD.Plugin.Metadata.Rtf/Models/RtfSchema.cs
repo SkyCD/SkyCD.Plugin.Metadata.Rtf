@@ -13,10 +13,8 @@ namespace SkyCD.Plugin.Metadata.Rtf.Models;
 public static class RtfSchema
 {
     public const string MetadataSchemaId = "skycd.rtf.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.rtf.preview";
-    public const int PreviewSchemaVersion = 2;
 
     public const string Container = "Container";
     public const string RtfVersion = "RtfVersion";
@@ -55,37 +53,4 @@ public static class RtfSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/rtf", "text/rtf"];
 
-    public static readonly IReadOnlyDictionary<string, string> MetadataUnits = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        [EditingTimeMinutes] = "min"
-    };
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        RtfVersion,
-        AnsiCodePage,
-        IsProtected,
-        Title,
-        Subject,
-        Author,
-        Manager,
-        Company,
-        Operator,
-        Category,
-        Keywords,
-        Comment,
-        RevisionNumber,
-        EditingTimeMinutes,
-        PageCount,
-        WordCount,
-        CharacterCount,
-        CharacterCountWithSpaces,
-        ParagraphCount,
-        CreatedAt,
-        ModifiedAt,
-        LastPrintedAt,
-        TextExcerpt,
-        TextExcerptTruncated
-    ];
-
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

@@ -14,14 +14,13 @@ namespace SkyCD.Plugin.Metadata.Rtf.Tests;
 public class RtfMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsOnlyRtfAndAVersionedSchema()
+    public void Descriptor_ClaimsOnlyRtf()
     {
         var descriptor = new RtfMetadataPlugin();
 
         Assert.Equal([".rtf"], descriptor.SupportedExtensions);
         Assert.Equal(["application/rtf", "text/rtf"], descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.rtf.metadata", descriptor.OutputSchemaId);
-        Assert.Equal(1, descriptor.OutputSchemaVersion);
+
     }
 
     [Fact]
@@ -205,18 +204,6 @@ public class RtfMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new RtfMetadataPlugin(), source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var result = await ExtractAsync(RtfFixtures.Document(
-            title: "Title",
-            author: "Author",
-            createdAt: new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.Zero)));
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, RtfSchema.MetadataPropertyKeys));
     }
 
     [Fact]
