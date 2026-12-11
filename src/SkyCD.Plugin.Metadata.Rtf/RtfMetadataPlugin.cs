@@ -22,11 +22,9 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// </remarks>
 public sealed class RtfMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Rtf Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -46,8 +44,14 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        RtfSchema.Metadata with { Extensions = RtfSchema.Extensions, ContentTypes = RtfSchema.ContentTypes };
+    public string OutputSchemaId => RtfSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => RtfSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => RtfSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => RtfSchema.MetadataUnits;
+    public IReadOnlyList<string> FileExtensions => RtfSchema.Extensions;
+    public IReadOnlyList<string> FileContentTypes => RtfSchema.ContentTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

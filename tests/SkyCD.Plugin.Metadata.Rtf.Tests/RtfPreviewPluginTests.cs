@@ -19,13 +19,13 @@ public class RtfPreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyRtfAndAVersionedPreviewSchema()
     {
-        var descriptor = new RtfPreviewPlugin().Descriptor;
+        var descriptor = new RtfPreviewPlugin();
 
-        Assert.Equal([".rtf"], descriptor.Extensions);
-        Assert.Equal(["application/rtf", "text/rtf"], descriptor.ContentTypes);
-        Assert.Equal("skycd.rtf.preview", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal([".rtf"], descriptor.FileExtensions);
+        Assert.Equal(["application/rtf", "text/rtf"], descriptor.FileContentTypes);
+        Assert.Equal("skycd.rtf.preview", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
     [Fact]

@@ -55,8 +55,11 @@ public static class RtfSchema
 
     public static readonly IReadOnlyList<string> ContentTypes = ["application/rtf", "text/rtf"];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyDictionary<string, string> MetadataUnits = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [EditingTimeMinutes] = "min"
+    };
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         Container,
         RtfVersion,
         AnsiCodePage,
@@ -82,10 +85,7 @@ public static class RtfSchema
         LastPrintedAt,
         TextExcerpt,
         TextExcerptTruncated
-    ], new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        [EditingTimeMinutes] = "min"
-    });
+    ];
 
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

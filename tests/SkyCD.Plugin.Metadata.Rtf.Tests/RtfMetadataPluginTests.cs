@@ -16,12 +16,12 @@ public class RtfMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsOnlyRtfAndAVersionedSchema()
     {
-        var descriptor = new RtfMetadataPlugin().Descriptor;
+        var descriptor = new RtfMetadataPlugin();
 
-        Assert.Equal([".rtf"], descriptor.Extensions);
-        Assert.Equal(["application/rtf", "text/rtf"], descriptor.ContentTypes);
-        Assert.Equal("skycd.rtf.metadata", descriptor.SchemaId);
-        Assert.Equal(1, descriptor.SchemaVersion);
+        Assert.Equal([".rtf"], descriptor.FileExtensions);
+        Assert.Equal(["application/rtf", "text/rtf"], descriptor.FileContentTypes);
+        Assert.Equal("skycd.rtf.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
 
     [Fact]
@@ -210,14 +210,13 @@ public class RtfMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = RtfSchema.Metadata;
         var result = await ExtractAsync(RtfFixtures.Document(
             title: "Title",
             author: "Author",
             createdAt: new DateTimeOffset(2020, 1, 2, 3, 4, 5, TimeSpan.Zero)));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
+        Assert.All(result.Keys, key => Assert.Contains(key, RtfSchema.MetadataPropertyKeys));
     }
 
     [Fact]
