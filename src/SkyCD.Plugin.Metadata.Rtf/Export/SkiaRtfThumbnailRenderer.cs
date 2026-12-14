@@ -1,8 +1,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.Plugin.Imaging;
-using SkyCD.Plugin.Imaging.Exceptions;
+using SkyCD.Media.Imaging;
+using SkyCD.Media.Imaging.Exceptions;
 using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
 
 namespace SkyCD.Plugin.Metadata.Rtf.Export;
