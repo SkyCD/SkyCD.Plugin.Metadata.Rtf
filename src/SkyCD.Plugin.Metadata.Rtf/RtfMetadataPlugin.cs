@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -34,7 +35,7 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
 
     private readonly RtfPluginOptions options;
 
-    public RtfMetadataPlugin(ITranslationRegistry registry, RtfPluginOptions? options = null)
+    public RtfMetadataPlugin(ITranslationService registry, RtfPluginOptions? options = null)
     {
         this.options = options ?? RtfPluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
