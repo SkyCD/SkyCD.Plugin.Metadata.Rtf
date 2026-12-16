@@ -80,7 +80,3 @@ How the plugin treats unusual files:
 - Build and test:
   `dotnet build src/SkyCD.Plugin.Metadata.Rtf/SkyCD.Plugin.Metadata.Rtf.csproj -c Release` and
   `dotnet test tests/SkyCD.Plugin.Metadata.Rtf.Tests/SkyCD.Plugin.Metadata.Rtf.Tests.csproj -c Release`.
-
-## License
-
-[MIT](LICENSE). Bundled dependencies retain their own licenses.
