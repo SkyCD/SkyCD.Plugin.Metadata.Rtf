@@ -25,19 +25,10 @@ internal static class RtfInfoExtractor
         ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // UntrustedDefaults never follows embedded references; the input bound is raised to the
-        // plugin's own source bound (already enforced by RtfSourceReader) so a large but valid
-        // document is not rejected by the parser's smaller default.
-        var loadOptions = RtfLoadOptions.UntrustedDefaults;
-        var limits = loadOptions.Limits?.Clone() ?? new RtfReadLimits();
-        limits.MaxInputBytes = ToBoundedInt(options.MaxSourceBytes);
-        limits.MaxInputCharacters = ToBoundedInt(options.MaxSourceBytes);
-        loadOptions.Limits = limits;
-
         RtfReadResult result;
         try
         {
-            result = RtfDocument.LoadResult(rtf, loadOptions, cancellationToken);
+            result = RtfDocument.LoadResult(rtf, BoundedRtfLoadOptions.Create(options), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -77,8 +68,6 @@ internal static class RtfInfoExtractor
             ToUtcTimestamp(properties.Revised),
             ToUtcTimestamp(properties.Printed));
     }
-
-    private static int ToBoundedInt(long value) => value > int.MaxValue ? int.MaxValue : (int)value;
 
     /// <summary>
     /// RTF timestamps carry no timezone; they are published with a UTC offset only because the
