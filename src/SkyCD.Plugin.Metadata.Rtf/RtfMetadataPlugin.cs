@@ -61,7 +61,7 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
         input.Progress?.Report(new MediaProgress(0.4));
 
         var info = RtfInfoExtractor.Read(bytes, options, cancellationToken);
-        var document = ReadDocument(Encoding.Latin1.GetString(bytes));
+        var document = ReadDocument(Encoding.Latin1.GetString(bytes), options, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
         input.Progress?.Report(new MediaProgress(0.7));
@@ -98,11 +98,11 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
         return MetadataGatheringResult.Success(SourceId);
     }
 
-    internal static RichTextDocument ReadDocument(string rtf)
+    internal static RichTextDocument ReadDocument(string rtf, RtfPluginOptions options, CancellationToken cancellationToken)
     {
         try
         {
-            return RtfReader.Read(rtf);
+            return RtfReader.Read(rtf, options, cancellationToken);
         }
         catch (InvalidRtfFormatException exception)
         {

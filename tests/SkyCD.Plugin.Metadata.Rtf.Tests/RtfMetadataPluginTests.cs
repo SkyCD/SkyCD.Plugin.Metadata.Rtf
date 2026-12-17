@@ -106,6 +106,20 @@ public class RtfMetadataPluginTests
     }
 
     [Fact]
+    public async Task BulletList_ExcerptCarriesBulletMarkers()
+    {
+        var rtf = System.Text.Encoding.Latin1.GetBytes(
+            @"{\rtf1\ansi\deff0{\fonttbl{\f0\fnil\fcharset2 Symbol;}}" +
+            @"\pard{\pntext\f1\'b7\tab}{\*\pn\pnlvlblt\pnf1\pnindent0{\pntxtb\'b7}}\fi-360\li360 item\par" +
+            @"\pard after\par}");
+
+        var result = await ExtractAsync(rtf);
+
+        Assert.Equal("• item\nafter", Text(result, RtfSchema.TextExcerpt));
+        Assert.Equal(2L, Integer(result, RtfSchema.ParagraphCount));
+    }
+
+    [Fact]
     public async Task VendorGroupsAndLegacyCodepage_DecodeLikeTheFormerReader()
     {
         // 0xE8 is c-caron in Windows-1250 but e-grave in Windows-1252, so the title only

@@ -71,7 +71,7 @@ public sealed class RtfPreviewPlugin : IMetadataGatherer
 
         input.Progress?.Report(new MediaProgress(0.4));
 
-        var document = RtfMetadataPlugin.ReadDocument(rtf);
+        var document = RtfMetadataPlugin.ReadDocument(rtf, options, cancellationToken);
         if (!document.Paragraphs.Any(paragraph => paragraph.Spans.Count > 0 || paragraph.IsBullet))
         {
             // An empty document has no content to draw; absence is the honest empty state.
