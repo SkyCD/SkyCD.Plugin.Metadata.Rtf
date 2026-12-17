@@ -1,6 +1,6 @@
 using System;
 
-namespace SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
+namespace SkyCD.Plugin.Metadata.Rtf.Parsing.RichText.Exceptions;
 
 public abstract class InvalidRtfFormatException : FormatException
 {

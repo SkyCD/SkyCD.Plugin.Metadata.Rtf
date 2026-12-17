@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText.Exceptions;
 
 namespace SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
 

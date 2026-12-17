@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
+using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText.Exceptions;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.Rtf.Exceptions;
 using SkyCD.Plugin.Metadata.Rtf.Models;
