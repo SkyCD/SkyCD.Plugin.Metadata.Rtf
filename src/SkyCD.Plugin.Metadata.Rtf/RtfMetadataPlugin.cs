@@ -30,10 +30,6 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
     public bool IsSupported(MetadataGatheringInput input) =>
         input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
-    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
-
     private readonly RtfPluginOptions options;
 
     public RtfMetadataPlugin(ITranslationService registry, RtfPluginOptions? options = null)
@@ -49,8 +45,8 @@ public sealed class RtfMetadataPlugin : IMetadataGatherer
     public int GatheringPriority => 0;
     public bool IsOptIn => false;
 
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataGatheringInput input, IDictionary<string, object> properties,
+        CancellationToken cancellationToken)
     {
         if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);

@@ -253,7 +253,7 @@ public class RtfMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture.rtf", source))
         {
             var properties = new Dictionary<string, object>();
-            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture.rtf"), properties, input, token);
+            await gatherer.GatherAsync(input, properties, token);
             return properties;
         }
     }
