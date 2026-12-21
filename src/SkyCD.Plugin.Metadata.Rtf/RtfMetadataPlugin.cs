@@ -1,4 +1,3 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -8,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
 using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText.Exceptions;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Rtf.Exceptions;
 using SkyCD.Plugin.Metadata.Rtf.Models;
 using SkyCD.Plugin.Metadata.Rtf.Parsing;
@@ -23,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// reference has nothing to resolve against. A field the document does not carry is omitted rather than
 /// published as an empty string, so "unknown" stays distinguishable from "none".
 /// </remarks>
-public sealed class RtfMetadataPlugin : IMetadataGatherer
+public sealed class RtfMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => RtfSchema.MetadataSchemaId;
     public string DisplayName => "Rtf Metadata";

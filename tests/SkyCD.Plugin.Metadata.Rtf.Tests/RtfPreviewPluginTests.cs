@@ -1,11 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System.Collections.Generic;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using SkiaSharp;
 using SkyCD.Plugin.Metadata.Rtf.Parsing.RichText;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Metadata.Rtf.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.Rtf.Export;

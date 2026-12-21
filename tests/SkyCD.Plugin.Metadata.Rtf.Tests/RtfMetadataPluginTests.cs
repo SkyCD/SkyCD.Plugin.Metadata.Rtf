@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Rtf.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.Rtf.Models;
@@ -246,7 +246,7 @@ public class RtfMetadataPluginTests
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] source) =>
         GatherAsync(new RtfMetadataPlugin(new RecordingTranslationService()), new ByteArrayMetadataStream(source), CancellationToken.None);
 
-    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer,
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGathererCapability gatherer,
         ByteArrayMetadataStream source, CancellationToken token)
     {
         using (source)

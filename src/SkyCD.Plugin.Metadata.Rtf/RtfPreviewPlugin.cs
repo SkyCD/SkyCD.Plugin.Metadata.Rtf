@@ -1,10 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Rtf.Export;
 using SkyCD.Plugin.Metadata.Rtf.Models;
 using SkyCD.Plugin.Metadata.Rtf.Parsing;
@@ -18,7 +18,7 @@ namespace SkyCD.Plugin.Metadata.Rtf;
 /// Rendering is delegated to <see cref="IRtfThumbnailRenderer"/> so that a missing rasterizer or an
 /// undrawable document degrades to a metadata-only result instead of failing the extraction.
 /// </remarks>
-public sealed class RtfPreviewPlugin : IMetadataGatherer
+public sealed class RtfPreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => RtfSchema.PreviewSchemaId;
     public string DisplayName => "RTF Preview";
