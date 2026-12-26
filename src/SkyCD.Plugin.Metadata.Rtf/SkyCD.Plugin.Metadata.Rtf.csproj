@@ -26,7 +26,7 @@
         <InternalsVisibleTo Include="SkyCD.Plugin.Metadata.Rtf.Tests"/>
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.8</Version>
+        <Version>0.1.9</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.Metadata.Rtf</PackageProjectUrl>
@@ -34,5 +34,8 @@
     </PropertyGroup>
     <ItemGroup>
         <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    </ItemGroup>
+    <ItemGroup>
+        <None Include="../../third-party-licenses/**" Pack="true" PackagePath="third-party-licenses/" />
     </ItemGroup>
 </Project>
